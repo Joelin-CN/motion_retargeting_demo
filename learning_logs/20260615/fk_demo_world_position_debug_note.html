@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FK_demo 世界坐标调试心得</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --paper: #ffffff;
+      --text: #222831;
+      --muted: #5f6875;
+      --line: #d8dde6;
+      --accent: #1f6feb;
+      --warn: #9a5b00;
+      --ok: #1a7f37;
+      --code-bg: #f0f3f7;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main {
+      width: min(920px, calc(100% - 32px));
+      margin: 32px auto;
+      padding: 32px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    h1,
+    h2 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    h2 {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 22px;
+    }
+
+    .meta {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .summary {
+      padding: 16px 18px;
+      border-left: 4px solid var(--accent);
+      background: #eef5ff;
+      border-radius: 6px;
+    }
+
+    .mistake {
+      border-left: 4px solid var(--warn);
+      background: #fff8ed;
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+
+    .fix {
+      border-left: 4px solid var(--ok);
+      background: #eef9f1;
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+
+    code {
+      padding: 2px 5px;
+      background: var(--code-bg);
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 0.95em;
+    }
+
+    pre {
+      overflow-x: auto;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      border-radius: 6px;
+      border: 1px solid var(--line);
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f3f7;
+    }
+
+    ul,
+    ol {
+      padding-left: 24px;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>FK_demo 世界坐标调试心得</h1>
+    <p class="meta">日期：2026-06-15 | 主题：正运动学、递归初始化、段错误、坐标系变换</p>
+
+    <section class="summary">
+      <strong>一句话总结：</strong>
+      这次 <code>FK_demo</code> 的问题不是单纯的矩阵乘法错误，而是初始化方向、父子指针递归、基座坐标系归属、DH 参数进入矩阵的位置没有统一。排查时要先确认程序实际执行了哪条变换链，再判断输出是不是符合数学模型。
+    </section>
+
+    <h2>一、第一次输出为什么是 [0, 0, 0]</h2>
+
+    <p>
+      最开始的 <code>FK_demo</code> 里，我调用的是：
+    </p>
+
+    <pre><code>joint2.initialize();
+joint2.find_world_positions();
+joint2.print_joint_info();</code></pre>
+
+    <p>
+      但是当时 <code>_joint_initialize()</code> 里有这样的提前退出条件：
+    </p>
+
+    <pre><code>if (this->_joint_type == Joint_type::JOINT0 || this->_child_joint == nullptr) {
+    return;
+}</code></pre>
+
+    <div class="mistake">
+      <strong>问题点：</strong>
+      <code>joint2</code> 是最后一个关节，没有子关节，所以从 <code>joint2</code> 开始初始化时会直接返回。这样父关节 <code>joint1</code> 和 <code>joint0</code> 没有被初始化，父链上的变换矩阵仍然是默认单位矩阵。
+    </div>
+
+    <p>
+      后面 <code>find_world_positions()</code> 计算当前关节的世界变换时，实际只剩 <code>joint2</code> 自己的变换。又因为当时平移项只使用了 <code>_link_offset</code>，而 <code>joint2</code> 的 offset 是 0，所以最后得到的世界坐标就是：
+    </p>
+
+    <pre><code>[0, 0, 0]</code></pre>
+
+    <h2>二、base-to-world 归属问题</h2>
+
+    <p>
+      我定义了基座到世界坐标系的姿态：
+    </p>
+
+    <pre><code>std::array&lt;std::array&lt;double,3&gt;,3&gt; base_pose = {{{1,3,0},{0,5,4},{0,2,0}}};
+std::array&lt;double,3&gt; base_orgin = {1,1,1};</code></pre>
+
+    <p>
+      但是最开始并没有真正把它传给 FK 计算。后来我加了：
+    </p>
+
+    <pre><code>joint0.set_base_to_world_matrix(base_orgin, base_pose);</code></pre>
+
+    <div class="mistake">
+      <strong>新的关键问题：</strong>
+      <code>base_to_world_matrix</code> 设置在 <code>joint0</code> 上，但 <code>find_world_positions()</code> 是通过 <code>joint2</code> 调用的，函数内部使用的是 <code>this->_base_to_world_matrix</code>。所以它读取的是 <code>joint2</code> 自己的 base-to-world 矩阵，而不是 <code>joint0</code> 的矩阵。
+    </div>
+
+    <p>
+      这说明当前类设计里有一个概念没有统一：
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>设计选择</th>
+          <th>含义</th>
+          <th>当前代码状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>base_to_world</code> 属于 <code>Joint0</code></td>
+          <td>整条机械臂只有一个基座世界变换，末端计算时应该从根关节取。</td>
+          <td>注释和调用方式更接近这个设计。</td>
+        </tr>
+        <tr>
+          <td><code>base_to_world</code> 属于每个 <code>Joint</code></td>
+          <td>每个关节对象自己保存一份外部世界变换。</td>
+          <td><code>find_world_positions()</code> 当前实际按这个方式读取。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="fix">
+      <strong>正确理解：</strong>
+      如果我想算末端的世界坐标，必须明确世界变换从哪里来。否则程序虽然能输出数字，但这个数字可能只是局部 FK 坐标，而不是经过基座姿态变换后的世界坐标。
+    </div>
+
+    <h2>三、link_length 和 link_offset 的区别</h2>
+
+    <p>
+      我构造关节时写了：
+    </p>
+
+    <pre><code>Joint joint1(1, 4.5, 30, 0, 0, Joint::Joint_type::JOINT_PRISMATIC);
+Joint joint2(2, 3, 60, 0, 45, Joint::Joint_type::JOINT_REVOLUTE);</code></pre>
+
+    <p>
+      这里 <code>4.5</code> 和 <code>3</code> 是 <code>link_length</code>。如果变换矩阵没有把 <code>_link_length</code> 放进平移列，那么连杆长度就不会影响末端位置。最开始的问题就是：我传了长度参数，但矩阵里没有使用它。
+    </p>
+
+    <p>
+      后来矩阵平移项改成了：
+    </p>
+
+    <pre><code>result[0][3] = this->_link_length;
+result[1][3] = -sin(this->_link_twist) * this->_link_offset;
+result[2][3] =  cos(this->_link_twist) * this->_link_offset;</code></pre>
+
+    <p>
+      这样至少当前模型中 <code>link_length</code> 会沿 x 方向产生平移，<code>link_offset</code> 会沿和 <code>link_twist</code> 相关的方向产生平移。
+    </p>
+
+    <div class="fix">
+      <strong>这次的收获：</strong>
+      FK 不是把参数存进类里就结束了，真正决定末端位置的是这些参数是否进入了 4x4 齐次变换矩阵。<code>link_length</code>、<code>link_offset</code>、<code>joint_angle</code>、<code>link_twist</code> 必须分别对应清楚矩阵里的旋转和平移项。
+    </div>
+
+    <h2>四、段错误的真实原因</h2>
+
+    <p>
+      第二阶段修改后，程序出现了：
+    </p>
+
+    <pre><code>段错误 (核心已转储)</code></pre>
+
+    <p>
+      当时的问题不是某个矩阵越界，而是递归初始化形成了环。父子指针是双向绑定的：
+    </p>
+
+    <pre><code>joint0.set_child_joint(&amp;joint1);
+joint1.set_child_joint(&amp;joint2);
+joint1.set_parent_joint(&amp;joint0);
+joint2.set_parent_joint(&amp;joint1);</code></pre>
+
+    <p>
+      但 <code>_joint_initialize()</code> 同时递归父关节和子关节：
+    </p>
+
+    <pre><code>this->_parent_joint->_joint_initialize();
+this->_child_joint->_joint_initialize();</code></pre>
+
+    <div class="mistake">
+      <strong>错误链条：</strong>
+      从 <code>joint2</code> 开始初始化，会进入 <code>joint1</code>；<code>joint1</code> 又会初始化自己的 child，也就是 <code>joint2</code>；于是 <code>joint1</code> 和 <code>joint2</code> 之间反复递归，最后调用栈耗尽，程序段错误。
+    </div>
+
+    <p>
+      后来把初始化方向统一为从根关节 <code>Joint0</code> 往子关节方向走：
+    </p>
+
+    <pre><code>joint0.initialize();</code></pre>
+
+    <p>
+      同时 <code>_joint_initialize()</code> 只递归 child，不再同时往 parent 和 child 两个方向走，这样就避免了递归环。
+    </p>
+
+    <h2>五、当前结果为什么是 [7.5, 0, 10]</h2>
+
+    <p>
+      当前运行结果是：
+    </p>
+
+    <pre><code>[Joint] world_position: [7.5, 0, 10]</code></pre>
+
+    <p>
+      按当前代码的变换矩阵定义，各关节平移大致是：
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>关节</th>
+          <th>参数</th>
+          <th>当前平移贡献</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>joint0</code></td>
+          <td><code>link_length = 0</code>, <code>link_offset = 10</code>, <code>twist = 0</code></td>
+          <td><code>[0, 0, 10]</code></td>
+        </tr>
+        <tr>
+          <td><code>joint1</code></td>
+          <td><code>link_length = 4.5</code>, <code>link_offset = 0</code></td>
+          <td><code>[4.5, 0, 0]</code></td>
+        </tr>
+        <tr>
+          <td><code>joint2</code></td>
+          <td><code>link_length = 3</code>, <code>link_offset = 0</code></td>
+          <td><code>[3, 0, 0]</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      所以在当前实际执行的局部 FK 模型下：
+    </p>
+
+    <pre><code>[0, 0, 10] + [4.5, 0, 0] + [3, 0, 0] = [7.5, 0, 10]</code></pre>
+
+    <div class="fix">
+      <strong>结论：</strong>
+      <code>[7.5, 0, 10]</code> 对当前代码逻辑是自洽的。但如果目标是包含 <code>base_pose</code> 和 <code>base_orgin</code> 的世界坐标，那么当前结果还不完整，因为 <code>joint0</code> 上设置的 base-to-world 没有被 <code>joint2.find_world_positions()</code> 使用到。
+    </div>
+
+    <p>
+      如果把局部位置 <code>[7.5, 0, 10]</code> 真正代入当前设置的 base 变换：
+    </p>
+
+    <pre><code>base_pose * [7.5, 0, 10] + base_orgin = [8.5, 41, 1]</code></pre>
+
+    <p>
+      这也暴露了另一个问题：当前 <code>base_pose</code> 数值不是标准旋转矩阵。它的行列不是单位长度，也不正交。如果它被当作旋转矩阵使用，得到的结果会包含缩放和剪切效果，不只是姿态旋转。
+    </p>
+
+    <h2>六、这次排查形成的方法</h2>
+
+    <ol>
+      <li>先运行程序看真实输出，不只凭代码猜测。</li>
+      <li>确认二进制是否是最新编译出来的，避免用旧程序判断新源码。</li>
+      <li>遇到 <code>[0, 0, 0]</code> 这类结果，沿着变换矩阵的平移列反推每个参数是否真的进入计算。</li>
+      <li>遇到段错误，优先检查空指针、越界、无限递归和调用栈。</li>
+      <li>父子指针双向存在时，递归必须规定单一方向，不能无条件两边都走。</li>
+      <li>验证 FK 结果时，要分清局部坐标、基座坐标和世界坐标。</li>
+      <li>对 4x4 齐次矩阵，不要只看代码有没有乘矩阵，还要看每一列每一项代表的物理含义。</li>
+    </ol>
+
+    <h2>七、最大的收获</h2>
+
+    <p>
+      这次最大的收获是：FK 调试不能只看最后打印出来的坐标，而要检查整条坐标变换链是否和自己的设计一致。一个末端世界坐标至少涉及三层问题：关节局部变换是否正确、父子链乘法顺序是否正确、基座到世界的外部变换是否真的参与计算。
+    </p>
+
+    <p>
+      当输出看起来不对时，先不要急着改矩阵公式，而是把每个关节的局部平移、旋转、父子关系、初始化状态分别拆开验证。这样才能区分是数学模型问题、程序流程问题，还是对象状态没有传递到正确的位置。
+    </p>
+  </main>
+</body>
+</html>

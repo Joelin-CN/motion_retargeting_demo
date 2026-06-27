@@ -1,0 +1,30 @@
+# Build outputs
+build/
+cmake-build-*/
+out/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Compiled files
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+
+# CMake
+CMakeUserPresets.json
+
+# OS generated
+.DS_Store
+Thumbs.db
+Desktop.ini

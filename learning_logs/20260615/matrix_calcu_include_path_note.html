@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>matrix_calcu 编译报错排查心得</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --paper: #ffffff;
+      --text: #222831;
+      --muted: #5f6875;
+      --line: #d8dde6;
+      --accent: #1f6feb;
+      --warn: #9a5b00;
+      --ok: #1a7f37;
+      --code-bg: #f0f3f7;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main {
+      width: min(920px, calc(100% - 32px));
+      margin: 32px auto;
+      padding: 32px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    h1,
+    h2 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    h2 {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 22px;
+    }
+
+    .meta {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .summary {
+      padding: 16px 18px;
+      border-left: 4px solid var(--accent);
+      background: #eef5ff;
+      border-radius: 6px;
+    }
+
+    .mistake {
+      border-left: 4px solid var(--warn);
+      background: #fff8ed;
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+
+    .fix {
+      border-left: 4px solid var(--ok);
+      background: #eef9f1;
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+
+    code {
+      padding: 2px 5px;
+      background: var(--code-bg);
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 0.95em;
+    }
+
+    pre {
+      overflow-x: auto;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      border-radius: 6px;
+      border: 1px solid var(--line);
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f3f7;
+    }
+
+    ul,
+    ol {
+      padding-left: 24px;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>matrix_calcu 编译报错排查心得</h1>
+    <p class="meta">日期：2026-06-15 | 主题：C++ include 路径、CMake 头文件目录、错误定位</p>
+
+    <section class="summary">
+      <strong>一句话总结：</strong>
+      这次不是 <code>matrix_calcu.cpp</code> 的基础语法问题，而是头文件路径和 CMake include 目录配置问题。我原来的认知错误是：看到编译报错后，把注意力放在了最近怀疑的 <code>.cpp</code> 文件语法上，没有先沿着编译器的实际错误链条排查。
+    </section>
+
+    <h2>一、我原来的判断为什么会偏</h2>
+
+    <div class="mistake">
+      <strong>错误认知 1：把“编译报错”直接等同于“语法错误”。</strong>
+      <p>
+        我检查了 <code>matrix_calcu.cpp</code> 里面的括号、分号、函数定义，发现基础语法没有问题，于是觉得不应该报错。
+        但 C++ 的编译流程里，真正编译函数体之前会先做预处理，处理 <code>#include</code>。这次就是在 include 阶段找不到头文件。
+      </p>
+    </div>
+
+    <div class="mistake">
+      <strong>错误认知 2：以为报错一定来自我怀疑的那个文件。</strong>
+      <p>
+        实际构建结果显示，<code>matrix_calcu</code> 静态库已经成功编译了，失败发生在编译 <code>my_arms.cpp</code> 时。
+        它包含了 <code>my_arms.hpp</code>，而 <code>my_arms.hpp</code> 又错误地包含了 <code>matrix_calcu.hpp</code>。
+      </p>
+    </div>
+
+    <div class="mistake">
+      <strong>错误认知 3：没有把 include 路径按“当前文件位置”计算。</strong>
+      <p>
+        在 <code>src/retargeting/inc/my_arms.hpp</code> 中，原来写的是：
+      </p>
+      <pre><code>#include "../utils/inc/matrix_calcu.hpp"</code></pre>
+      <p>
+        这个路径不是从项目根目录开始算，而是从 <code>my_arms.hpp</code> 所在目录 <code>src/retargeting/inc/</code> 开始算。
+        所以它实际会去找：
+      </p>
+      <pre><code>src/retargeting/utils/inc/matrix_calcu.hpp</code></pre>
+      <p>
+        但真实文件在：
+      </p>
+      <pre><code>src/utils/inc/matrix_calcu.hpp</code></pre>
+    </div>
+
+    <div class="mistake">
+      <strong>错误认知 4：以为 CMake 会自动找到项目里的头文件。</strong>
+      <p>
+        原来的 CMake 写了：
+      </p>
+      <pre><code>target_include_directories(matrix_calcu PUBLIC ${CMAKE_SOURCE_DIR}/inc)
+target_include_directories(my_arms PUBLIC ${CMAKE_SOURCE_DIR}/inc)</code></pre>
+      <p>
+        但当前项目并没有把头文件放在项目根目录的 <code>inc/</code> 下，而是放在：
+      </p>
+      <pre><code>src/utils/inc
+src/retargeting/inc</code></pre>
+      <p>
+        CMake 不会自动猜测这些目录。没有把真实头文件目录传给编译器，<code>#include "xxx.hpp"</code> 就无法稳定工作。
+      </p>
+    </div>
+
+    <div class="mistake">
+      <strong>错误认知 5：文件名拼写差异会干扰定位。</strong>
+      <p>
+        我说的是 <code>matrix_clacu.cpp</code>，但实际文件叫 <code>matrix_calcu.cpp</code>。
+        这类拼写差异在 C++ 和 CMake 里很危险，因为文件系统、CMake 目标名、include 名字通常都要求精确匹配。
+      </p>
+    </div>
+
+    <h2>二、这次真实的错误链条</h2>
+
+    <ol>
+      <li>构建 <code>matrix_calcu</code>：成功。</li>
+      <li>构建 <code>my_arms</code>：进入 <code>my_arms.cpp</code>。</li>
+      <li><code>my_arms.cpp</code> 包含 <code>my_arms.hpp</code>。</li>
+      <li><code>my_arms.hpp</code> 试图包含 <code>../utils/inc/matrix_calcu.hpp</code>。</li>
+      <li>这个相对路径算出来的位置不存在。</li>
+      <li>编译器报 <code>fatal error: ../utils/inc/matrix_calcu.hpp: No such file or directory</code>。</li>
+    </ol>
+
+    <p>
+      所以，问题不是矩阵计算函数的写法，而是：<strong>其他模块在找矩阵头文件时，路径写错了。</strong>
+    </p>
+
+    <h2>三、我原来代码中的具体错误点</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>位置</th>
+          <th>原来的问题</th>
+          <th>正确理解</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>src/retargeting/inc/my_arms.hpp</code></td>
+          <td><code>#include "../utils/inc/matrix_calcu.hpp"</code> 路径层级不对。</td>
+          <td>头文件应该由 CMake 暴露 include 目录后，用 <code>#include "matrix_calcu.hpp"</code>。</td>
+        </tr>
+        <tr>
+          <td><code>scripts/FK_demo.cpp</code></td>
+          <td><code>#include "../src/utils/inc/my_arms.hpp"</code> 指向了错误目录。</td>
+          <td><code>my_arms.hpp</code> 实际在 <code>src/retargeting/inc</code>。</td>
+        </tr>
+        <tr>
+          <td><code>CMakeLists.txt</code></td>
+          <td>include 目录写成了 <code>${CMAKE_SOURCE_DIR}/inc</code>。</td>
+          <td>应该写真实存在的头文件目录：<code>src/utils/inc</code> 和 <code>src/retargeting/inc</code>。</td>
+        </tr>
+        <tr>
+          <td><code>my_arms</code> 目标</td>
+          <td>使用了 <code>matrix_calcu</code> 的头文件和函数，但没有表达依赖关系。</td>
+          <td><code>my_arms</code> 应该 <code>PUBLIC</code> 链接 <code>matrix_calcu</code>，让 include 路径和链接依赖传递给使用者。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>四、修正后的思路</h2>
+
+    <div class="fix">
+      <strong>核心原则：</strong>
+      源码里尽量不要写很长的相对 include 路径，而是让 CMake 管理头文件搜索路径。
+    </div>
+
+    <p>修正后的 CMake 关系应该表达清楚：</p>
+
+    <pre><code>add_library(matrix_calcu STATIC ./src/utils/src/matrix_calcu.cpp)
+target_include_directories(matrix_calcu PUBLIC ${CMAKE_SOURCE_DIR}/src/utils/inc)
+
+add_library(my_arms STATIC ./src/retargeting/src/my_arms.cpp)
+target_include_directories(my_arms PUBLIC ${CMAKE_SOURCE_DIR}/src/retargeting/inc)
+target_link_libraries(my_arms PUBLIC matrix_calcu)
+
+add_executable(FK_demo ./scripts/FK_demo.cpp)
+target_link_libraries(FK_demo PRIVATE matrix_calcu my_arms)</code></pre>
+
+    <p>源码中的 include 简化成：</p>
+
+    <pre><code>#include "matrix_calcu.hpp"
+#include "my_arms.hpp"</code></pre>
+
+    <p>
+      这样做的好处是：每个库把自己的头文件目录告诉 CMake，依赖关系也由 CMake 管理。以后移动源文件位置时，不容易因为 <code>../</code> 层级变化导致 include 失效。
+    </p>
+
+    <h2>五、以后遇到类似问题的排查顺序</h2>
+
+    <ol>
+      <li>先读编译器报错的最后一条 <code>fatal error</code>，不要先猜。</li>
+      <li>确认失败的是哪个目标：是 <code>matrix_calcu</code>、<code>my_arms</code>，还是 <code>FK_demo</code>。</li>
+      <li>看 include chain：哪个文件包含了哪个头文件。</li>
+      <li>如果是 <code>No such file or directory</code>，优先检查 include 路径和 CMake include 目录。</li>
+      <li>如果是 <code>undefined reference</code>，优先检查库有没有正确链接。</li>
+      <li>如果是语法错误，再回到对应的 <code>.cpp</code> 或 <code>.hpp</code> 行号检查括号、分号、类型和作用域。</li>
+      <li>确认文件名拼写完全一致，特别是 <code>calcu</code>、<code>clacu</code> 这种容易写反的名字。</li>
+    </ol>
+
+    <h2>六、这次最大的收获</h2>
+
+    <p>
+      我不能只凭“我检查了语法没问题”来判断代码没问题。C++ 项目里，编译失败可能来自很多层：
+      预处理 include、CMake include 目录、库依赖关系、链接顺序、源文件是否加入目标、函数声明和定义是否匹配。
+    </p>
+
+    <p>
+      更可靠的习惯是：<strong>先相信编译器给出的错误链条，再结合项目目录结构验证路径是否真实存在。</strong>
+      这次 <code>matrix_calcu.cpp</code> 没有错，错的是我把问题定位在了错误的层级。
+    </p>
+  </main>
+</body>
+</html>
