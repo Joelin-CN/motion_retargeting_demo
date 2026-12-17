@@ -57,7 +57,7 @@
   - 提交信息：`feat: add joint and Cartesian trajectory planners`。
   - 验收：边界条件、连续性、弧线几何、姿态最短路径和非法输入测试通过。
 
-- [ ] **阶段 7：重力补偿**
+- [x] **阶段 7：重力补偿**
   - 新增 `src/armcontrol/dynamics.py` 和 MuJoCo 校验测试。
   - 通过各连杆质心雅可比计算静止保持力矩；对比 MuJoCo `qfrc_bias`（保持力矩与偏置力同号）。
   - 每个模型 1,000 个位形，最大误差 < 1e-5 N·m。

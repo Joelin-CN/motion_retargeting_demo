@@ -8,6 +8,9 @@ from armcontrol.validation import (
     FK_POSITION_TOLERANCE,
     FK_SAMPLE_COUNT,
     FK_SAMPLE_SEED,
+    GRAVITY_SAMPLE_COUNT,
+    GRAVITY_SAMPLE_SEED,
+    GRAVITY_TORQUE_TOLERANCE,
     IK_ORIENTATION_TOLERANCE,
     IK_POSITION_TOLERANCE,
     IK_SUCCESS_THRESHOLD,
@@ -18,6 +21,7 @@ from armcontrol.validation import (
     JACOBIAN_STEP,
     JACOBIAN_TOLERANCE,
     compare_fk_to_mujoco,
+    compare_gravity_to_mujoco,
     compare_jacobian_to_finite_difference,
     benchmark_ik,
 )
@@ -66,3 +70,14 @@ def test_ik_acceptance_on_reachable_targets(name):
     assert result.success_rate > IK_SUCCESS_THRESHOLD
     assert result.max_success_position_error <= IK_POSITION_TOLERANCE
     assert result.max_success_orientation_error <= IK_ORIENTATION_TOLERANCE
+
+
+@pytest.mark.acceptance
+@pytest.mark.parametrize("name", ["arm6", "arm7"])
+def test_gravity_acceptance_against_mujoco(name):
+    result = compare_gravity_to_mujoco(
+        load_arm(name), count=GRAVITY_SAMPLE_COUNT, seed=GRAVITY_SAMPLE_SEED
+    )
+
+    assert result.samples == GRAVITY_SAMPLE_COUNT
+    assert result.max_absolute_error < GRAVITY_TORQUE_TOLERANCE

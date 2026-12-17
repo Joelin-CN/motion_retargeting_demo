@@ -9,6 +9,9 @@ from armcontrol.validation import (
     FK_POSITION_TOLERANCE,
     FK_SAMPLE_COUNT,
     FK_SAMPLE_SEED,
+    GRAVITY_SAMPLE_COUNT,
+    GRAVITY_SAMPLE_SEED,
+    GRAVITY_TORQUE_TOLERANCE,
     IK_ORIENTATION_TOLERANCE,
     IK_POSITION_TOLERANCE,
     IK_SOLVER_MAX_ITERATIONS,
@@ -42,6 +45,9 @@ def test_acceptance_constants_match_protocol():
     assert JACOBIAN_STEP == 1e-6
     assert JACOBIAN_TOLERANCE == 1e-5
     assert FK_PERFORMANCE_BUDGET == 10.0
+    assert GRAVITY_SAMPLE_COUNT == 1_000
+    assert GRAVITY_SAMPLE_SEED == 1004
+    assert GRAVITY_TORQUE_TOLERANCE == 1e-5
     assert IK_TARGET_COUNT == 300
     assert IK_TARGET_SEED == 1003
     assert IK_TARGET_MARGIN_FRACTION == 0.1

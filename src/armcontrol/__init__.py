@@ -1,5 +1,6 @@
 """Kinematics and control for serial arms."""
 
+from .dynamics import gravity_compensation
 from .ik import IKResult, solve_ik
 from .kinematics import (
     SingularityReport,
@@ -45,6 +46,7 @@ __all__ = [
     "fk",
     "fk_all",
     "geometric_jacobian",
+    "gravity_compensation",
     "plan_cartesian_arc",
     "plan_cartesian_line",
     "plan_joint_trajectory",

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .dynamics import gravity_compensation
 from .ik import solve_ik
 from .kinematics import fk, geometric_jacobian
 from .math3d import so3_log
@@ -21,6 +22,10 @@ __all__ = [
     "FK_POSITION_TOLERANCE",
     "FK_SAMPLE_COUNT",
     "FK_SAMPLE_SEED",
+    "GRAVITY_SAMPLE_COUNT",
+    "GRAVITY_SAMPLE_SEED",
+    "GRAVITY_TORQUE_TOLERANCE",
+    "GravityComparison",
     "JACOBIAN_SAMPLE_COUNT",
     "JACOBIAN_SAMPLE_SEED",
     "JACOBIAN_STEP",
@@ -40,6 +45,7 @@ __all__ = [
     "benchmark_ik",
     "benchmark_fk",
     "compare_fk_to_mujoco",
+    "compare_gravity_to_mujoco",
     "compare_jacobian_to_finite_difference",
     "sample_configurations",
 ]
@@ -52,6 +58,9 @@ JACOBIAN_SAMPLE_SEED = 1002
 JACOBIAN_STEP = 1e-6
 JACOBIAN_TOLERANCE = 1e-5
 FK_PERFORMANCE_BUDGET = 10.0
+GRAVITY_SAMPLE_COUNT = 1_000
+GRAVITY_SAMPLE_SEED = 1004
+GRAVITY_TORQUE_TOLERANCE = 1e-5
 IK_TARGET_COUNT = 300
 IK_TARGET_SEED = 1003
 IK_TARGET_MARGIN_FRACTION = 0.1
@@ -82,6 +91,12 @@ class FKPerformance:
     samples: int
     elapsed_seconds: float
     configurations_per_second: float
+
+
+@dataclass(frozen=True, slots=True)
+class GravityComparison:
+    samples: int
+    max_absolute_error: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,6 +231,24 @@ def benchmark_fk(
         elapsed_seconds=elapsed,
         configurations_per_second=len(configurations) / elapsed,
     )
+
+
+def compare_gravity_to_mujoco(
+    arm: SerialArm,
+    count: int = GRAVITY_SAMPLE_COUNT,
+    seed: int = GRAVITY_SAMPLE_SEED,
+) -> GravityComparison:
+    """Compare static hold torques with MuJoCo's zero-velocity ``qfrc_bias``."""
+
+    configurations = sample_configurations(arm, count, seed)
+    plant = MujocoArm(arm)
+    max_error = 0.0
+    for q in configurations:
+        plant.reset(q)
+        expected = plant.bias_torque
+        actual = gravity_compensation(arm, q)
+        max_error = max(max_error, float(np.max(np.abs(actual - expected))))
+    return GravityComparison(samples=len(configurations), max_absolute_error=max_error)
 
 
 def benchmark_ik(
