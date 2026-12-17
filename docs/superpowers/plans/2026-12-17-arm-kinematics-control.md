@@ -71,7 +71,7 @@
   - 提交信息：`feat: add Cartesian impedance control`。
   - 验收：控制器单元测试和两模型闭环 RMSE 通过。
 
-- [ ] **阶段 9：报告与收尾**
+- [x] **阶段 9：报告与收尾**
   - 新增 `scripts/validate.py`、`docs/validation_report.md`，更新 `README.md`。
   - 运行全量 pytest、生成实际验收报告并提交。
   - 提交信息：`docs: publish validation report and usage`。
