@@ -9,6 +9,16 @@ from armcontrol.validation import (
     FK_POSITION_TOLERANCE,
     FK_SAMPLE_COUNT,
     FK_SAMPLE_SEED,
+    IK_ORIENTATION_TOLERANCE,
+    IK_POSITION_TOLERANCE,
+    IK_SOLVER_MAX_ITERATIONS,
+    IK_SOLVER_RESTARTS,
+    IK_SOLVER_SEED,
+    IK_SUCCESS_THRESHOLD,
+    IK_TARGET_COUNT,
+    IK_TARGET_MARGIN_FRACTION,
+    IK_TARGET_SEED,
+    IK_TARGET_SIGMA_MIN,
     JACOBIAN_SAMPLE_COUNT,
     JACOBIAN_SAMPLE_SEED,
     JACOBIAN_STEP,
@@ -32,6 +42,16 @@ def test_acceptance_constants_match_protocol():
     assert JACOBIAN_STEP == 1e-6
     assert JACOBIAN_TOLERANCE == 1e-5
     assert FK_PERFORMANCE_BUDGET == 10.0
+    assert IK_TARGET_COUNT == 300
+    assert IK_TARGET_SEED == 1003
+    assert IK_TARGET_MARGIN_FRACTION == 0.1
+    assert IK_TARGET_SIGMA_MIN == 0.02
+    assert IK_POSITION_TOLERANCE == 1e-3
+    assert IK_ORIENTATION_TOLERANCE == 1e-2
+    assert IK_SUCCESS_THRESHOLD == 0.95
+    assert IK_SOLVER_SEED == 3003
+    assert IK_SOLVER_RESTARTS == 31
+    assert IK_SOLVER_MAX_ITERATIONS == 200
 
 
 def test_sample_configurations_is_deterministic_and_respects_limits():

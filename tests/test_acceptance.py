@@ -8,12 +8,18 @@ from armcontrol.validation import (
     FK_POSITION_TOLERANCE,
     FK_SAMPLE_COUNT,
     FK_SAMPLE_SEED,
+    IK_ORIENTATION_TOLERANCE,
+    IK_POSITION_TOLERANCE,
+    IK_SUCCESS_THRESHOLD,
+    IK_TARGET_COUNT,
+    IK_TARGET_SEED,
     JACOBIAN_SAMPLE_COUNT,
     JACOBIAN_SAMPLE_SEED,
     JACOBIAN_STEP,
     JACOBIAN_TOLERANCE,
     compare_fk_to_mujoco,
     compare_jacobian_to_finite_difference,
+    benchmark_ik,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,3 +53,16 @@ def test_jacobian_acceptance_against_finite_differences(name):
 
     assert result.samples == JACOBIAN_SAMPLE_COUNT
     assert result.max_absolute_error < JACOBIAN_TOLERANCE
+
+
+@pytest.mark.acceptance
+@pytest.mark.parametrize("name", ["arm6", "arm7"])
+def test_ik_acceptance_on_reachable_targets(name):
+    result = benchmark_ik(
+        load_arm(name), count=IK_TARGET_COUNT, target_seed=IK_TARGET_SEED
+    )
+
+    assert result.samples == IK_TARGET_COUNT
+    assert result.success_rate > IK_SUCCESS_THRESHOLD
+    assert result.max_success_position_error <= IK_POSITION_TOLERANCE
+    assert result.max_success_orientation_error <= IK_ORIENTATION_TOLERANCE

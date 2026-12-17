@@ -44,7 +44,7 @@
   - 提交信息：`feat: validate kinematics against MuJoCo`。
   - 验收：FK 最大位置误差 < 0.1 mm；10,000 组/模型；本库 FK 10,000 次 < 10 s。
 
-- [ ] **阶段 5：数值 IK**
+- [x] **阶段 5：数值 IK**
   - 新增 `src/armcontrol/ik.py`、IK 单元和验收测试。
   - 自适应阻尼最小二乘、Jacobian 奇异值、步长限制、限位、7 轴零空间、固定种子重启。
   - 每个模型 300 个可达目标，成功标准为位置 ≤ 1 mm、姿态 ≤ 0.01 rad、满足限位。

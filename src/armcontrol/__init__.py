@@ -1,5 +1,6 @@
 """Kinematics and control for serial arms."""
 
+from .ik import IKResult, solve_ik
 from .kinematics import (
     SingularityReport,
     fk,
@@ -27,6 +28,7 @@ __version__ = "0.1.0"
 __all__ = [
     "SE3",
     "JointSpec",
+    "IKResult",
     "LinkSpec",
     "SerialArm",
     "SingularityReport",
@@ -42,6 +44,7 @@ __all__ = [
     "rotmat_to_quat",
     "skew",
     "singularity_report",
+    "solve_ik",
     "so3_exp",
     "so3_log",
 ]

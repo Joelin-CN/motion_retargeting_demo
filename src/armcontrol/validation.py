@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .ik import solve_ik
 from .kinematics import fk, geometric_jacobian
 from .math3d import so3_log
 from .model import SerialArm
@@ -24,7 +25,19 @@ __all__ = [
     "JACOBIAN_SAMPLE_SEED",
     "JACOBIAN_STEP",
     "JACOBIAN_TOLERANCE",
+    "IKBenchmark",
+    "IK_ORIENTATION_TOLERANCE",
+    "IK_POSITION_TOLERANCE",
+    "IK_SOLVER_MAX_ITERATIONS",
+    "IK_SOLVER_RESTARTS",
+    "IK_SOLVER_SEED",
+    "IK_SUCCESS_THRESHOLD",
+    "IK_TARGET_COUNT",
+    "IK_TARGET_MARGIN_FRACTION",
+    "IK_TARGET_SEED",
+    "IK_TARGET_SIGMA_MIN",
     "JacobianComparison",
+    "benchmark_ik",
     "benchmark_fk",
     "compare_fk_to_mujoco",
     "compare_jacobian_to_finite_difference",
@@ -39,6 +52,16 @@ JACOBIAN_SAMPLE_SEED = 1002
 JACOBIAN_STEP = 1e-6
 JACOBIAN_TOLERANCE = 1e-5
 FK_PERFORMANCE_BUDGET = 10.0
+IK_TARGET_COUNT = 300
+IK_TARGET_SEED = 1003
+IK_TARGET_MARGIN_FRACTION = 0.1
+IK_TARGET_SIGMA_MIN = 0.02
+IK_POSITION_TOLERANCE = 1e-3
+IK_ORIENTATION_TOLERANCE = 1e-2
+IK_SUCCESS_THRESHOLD = 0.95
+IK_SOLVER_SEED = 3003
+IK_SOLVER_RESTARTS = 31
+IK_SOLVER_MAX_ITERATIONS = 200
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +82,18 @@ class FKPerformance:
     samples: int
     elapsed_seconds: float
     configurations_per_second: float
+
+
+@dataclass(frozen=True, slots=True)
+class IKBenchmark:
+    samples: int
+    successes: int
+    success_rate: float
+    max_success_position_error: float
+    max_success_orientation_error: float
+    strict_converged: int
+    failed_targets: tuple[int, ...]
+    elapsed_seconds: float
 
 
 def _positive_count(count, name: str = "count") -> int:
@@ -180,4 +215,71 @@ def benchmark_fk(
         samples=len(configurations),
         elapsed_seconds=elapsed,
         configurations_per_second=len(configurations) / elapsed,
+    )
+
+
+def benchmark_ik(
+    arm: SerialArm,
+    count: int = IK_TARGET_COUNT,
+    target_seed: int = IK_TARGET_SEED,
+) -> IKBenchmark:
+    """Solve fixed-seed reachable poses from independent random initial guesses."""
+
+    samples = _positive_count(count)
+    lower = arm.lower
+    upper = arm.upper
+    span = upper - lower
+    target_rng = np.random.default_rng(target_seed)
+    targets: list = []
+    while len(targets) < samples:
+        candidate = target_rng.uniform(
+            lower + IK_TARGET_MARGIN_FRACTION * span,
+            upper - IK_TARGET_MARGIN_FRACTION * span,
+        )
+        singular_values = np.linalg.svd(
+            geometric_jacobian(arm, candidate), compute_uv=False
+        )
+        if singular_values[-1] < IK_TARGET_SIGMA_MIN:
+            continue
+        targets.append(fk(arm, candidate))
+
+    starts = np.random.default_rng(IK_SOLVER_SEED).uniform(
+        lower, upper, size=(samples, arm.n)
+    )
+    started = time.perf_counter()
+    successes = 0
+    strict_converged = 0
+    max_position = 0.0
+    max_orientation = 0.0
+    failed: list[int] = []
+    for index, (target, initial) in enumerate(zip(targets, starts)):
+        result = solve_ik(
+            arm,
+            target,
+            initial,
+            max_iters=IK_SOLVER_MAX_ITERATIONS,
+            restarts=IK_SOLVER_RESTARTS,
+            seed=IK_SOLVER_SEED + index,
+        )
+        success = (
+            result.position_error <= IK_POSITION_TOLERANCE
+            and result.orientation_error <= IK_ORIENTATION_TOLERANCE
+        )
+        if success:
+            successes += 1
+            max_position = max(max_position, result.position_error)
+            max_orientation = max(max_orientation, result.orientation_error)
+        else:
+            failed.append(index)
+        strict_converged += int(result.success)
+    elapsed = time.perf_counter() - started
+    return IKBenchmark(
+        samples=samples,
+        successes=successes,
+        success_rate=successes / samples,
+        max_success_position_error=max_position,
+        max_success_orientation_error=max_orientation,
+        strict_converged=strict_converged,
+        failed_targets=tuple(failed),
+        elapsed_seconds=elapsed,
     )
