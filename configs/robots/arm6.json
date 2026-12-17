@@ -1,0 +1,114 @@
+{
+  "name": "arm6",
+  "description": "Six-axis fixed-base arm: yaw, shoulder and elbow positioning joints plus a spherical wrist.",
+  "joints": [
+    {
+      "name": "joint1",
+      "type": "revolute",
+      "origin_xyz": [0.0, 0.0, 0.18],
+      "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0],
+      "axis": [0.0, 0.0, 1.0],
+      "limits": {"lower": -2.8, "upper": 2.8},
+      "velocity_limit": 2.0,
+      "torque_limit": 80.0,
+      "link": {
+        "name": "link1",
+        "mass": 2.0,
+        "com_xyz": [0.0, 0.0, 0.06],
+        "inertia_diag": [0.0034125, 0.0034125, 0.002025],
+        "visual_radius": 0.045
+      }
+    },
+    {
+      "name": "joint2",
+      "type": "revolute",
+      "origin_xyz": [0.0, 0.0, 0.12],
+      "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0],
+      "axis": [0.0, 1.0, 0.0],
+      "limits": {"lower": -2.2, "upper": 2.2},
+      "velocity_limit": 1.8,
+      "torque_limit": 80.0,
+      "link": {
+        "name": "link2",
+        "mass": 3.0,
+        "com_xyz": [0.0, 0.0, 0.17],
+        "inertia_diag": [0.0301, 0.0301, 0.0024],
+        "visual_radius": 0.04
+      }
+    },
+    {
+      "name": "joint3",
+      "type": "revolute",
+      "origin_xyz": [0.0, 0.0, 0.34],
+      "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0],
+      "axis": [0.0, 1.0, 0.0],
+      "limits": {"lower": -2.3, "upper": 2.3},
+      "velocity_limit": 1.8,
+      "torque_limit": 50.0,
+      "link": {
+        "name": "link3",
+        "mass": 2.2,
+        "com_xyz": [0.0, 0.0, 0.14],
+        "inertia_diag": [0.0150470833, 0.0150470833, 0.0013475],
+        "visual_radius": 0.035
+      }
+    },
+    {
+      "name": "joint4",
+      "type": "revolute",
+      "origin_xyz": [0.0, 0.0, 0.28],
+      "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0],
+      "axis": [0.0, 0.0, 1.0],
+      "limits": {"lower": -2.9, "upper": 2.9},
+      "velocity_limit": 2.5,
+      "torque_limit": 20.0,
+      "link": {
+        "name": "link4",
+        "mass": 0.6,
+        "com_xyz": [0.0, 0.0, 0.0],
+        "inertia_diag": [0.000384, 0.000384, 0.000384],
+        "visual_radius": 0.04
+      }
+    },
+    {
+      "name": "joint5",
+      "type": "revolute",
+      "origin_xyz": [0.0, 0.0, 0.0],
+      "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0],
+      "axis": [0.0, 1.0, 0.0],
+      "limits": {"lower": -2.1, "upper": 2.1},
+      "velocity_limit": 2.5,
+      "torque_limit": 20.0,
+      "link": {
+        "name": "link5",
+        "mass": 0.4,
+        "com_xyz": [0.0, 0.0, 0.0],
+        "inertia_diag": [0.000196, 0.000196, 0.000196],
+        "visual_radius": 0.035
+      }
+    },
+    {
+      "name": "joint6",
+      "type": "revolute",
+      "origin_xyz": [0.0, 0.0, 0.0],
+      "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0],
+      "axis": [0.0, 0.0, 1.0],
+      "limits": {"lower": -3.0, "upper": 3.0},
+      "velocity_limit": 3.0,
+      "torque_limit": 10.0,
+      "link": {
+        "name": "link6",
+        "mass": 0.8,
+        "com_xyz": [0.0, 0.0, 0.06],
+        "inertia_diag": [0.00114, 0.00114, 0.00036],
+        "visual_radius": 0.03
+      }
+    }
+  ],
+  "end_effector": {
+    "name": "tcp",
+    "origin_xyz": [0.0, 0.0, 0.12],
+    "origin_quat_wxyz": [1.0, 0.0, 0.0, 0.0]
+  },
+  "home": [0.0, 0.55, -0.95, 0.0, 0.75, 0.0]
+}

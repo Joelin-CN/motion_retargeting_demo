@@ -31,7 +31,7 @@
   - 提交信息：`feat: add SO(3)/SE(3) math foundation`。
   - 验收：`RL` 环境下数学测试通过。
 
-- [ ] **阶段 3：机器人模型、FK 与 Jacobian**
+- [x] **阶段 3：机器人模型、FK 与 Jacobian**
   - 新增 `src/armcontrol/model.py`、`src/armcontrol/kinematics.py`、两个机器人 JSON 配置和测试。
   - 通用 n 转动关节串联链；`arm6`、`arm7` 仅由配置区分。
   - 实现 FK、连杆位姿、几何 Jacobian、奇异指标，并在两种模型上用中心差分验证。
