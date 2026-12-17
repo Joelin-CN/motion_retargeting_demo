@@ -19,12 +19,12 @@
 
 ## 实施阶段
 
-- [ ] **阶段 1：文档与决定**
+- [x] **阶段 1：文档与决定**
   - 新增 `docs/architecture.md`、`docs/validation_protocol.md` 和本计划。
   - 提交信息：`docs: record architecture and validation protocol`。
   - 验收：文档互相一致，提交并推送成功。
 
-- [ ] **阶段 2：项目脚手架与数学基础**
+- [x] **阶段 2：项目脚手架与数学基础**
   - 新增 `pyproject.toml`、`src/armcontrol/__init__.py`、`src/armcontrol/math3d.py` 及数学测试。
   - `math3d` 提供 Euler/矩阵/四元数转换、`so3_exp`、`so3_log` 和不可变 `SE3`。
   - 先写测试：往返、万向锁、非法输入、SE(3) 运算。
