@@ -218,6 +218,7 @@ class SerialArm:
     home: np.ndarray
     description: str = ""
     tracking_goal_q: np.ndarray | None = None
+    end_effector_name: str = "tcp"
 
     def __post_init__(self) -> None:
         joints = tuple(self.joints)
@@ -286,7 +287,9 @@ class SerialArm:
 
         end_effector_value = _mapping(root["end_effector"], "end_effector")
         _check_keys(end_effector_value, _END_EFFECTOR_REQUIRED, set(), "end_effector")
-        _nonempty_string(end_effector_value["name"], "end_effector.name")
+        end_effector_name = _nonempty_string(
+            end_effector_value["name"], "end_effector.name"
+        )
         end_effector = _parse_fixed_transform(end_effector_value, "end_effector")
 
         home = _vector(root["home"], len(joints), "home")
@@ -310,6 +313,7 @@ class SerialArm:
             end_effector=end_effector,
             home=home,
             tracking_goal_q=tracking_goal_q,
+            end_effector_name=end_effector_name,
         )
 
     @classmethod

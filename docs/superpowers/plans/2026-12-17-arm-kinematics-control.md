@@ -38,7 +38,7 @@
   - 提交信息：`feat: add serial arm models, FK and Jacobian`。
   - 验收：FK 组合性质、Jacobian 有限差分、配置错误处理测试通过。
 
-- [ ] **阶段 4：MuJoCo 交叉验证**
+- [x] **阶段 4：MuJoCo 交叉验证**
   - 新增 `src/armcontrol/mujoco_backend.py`、生成脚本、生成的 MJCF 和验收/性能测试。
   - 每个模型 10,000 组 FK 对比 MuJoCo；Jacobian 与有限差分对比；记录性能。
   - 提交信息：`feat: validate kinematics against MuJoCo`。
@@ -59,7 +59,7 @@
 
 - [ ] **阶段 7：重力补偿**
   - 新增 `src/armcontrol/dynamics.py` 和 MuJoCo 校验测试。
-  - 通过各连杆质心雅可比计算静止保持力矩；对比 MuJoCo `-qfrc_bias`。
+  - 通过各连杆质心雅可比计算静止保持力矩；对比 MuJoCo `qfrc_bias`（保持力矩与偏置力同号）。
   - 每个模型 1,000 个位形，最大误差 < 1e-5 N·m。
   - 提交信息：`feat: add gravity compensation`。
   - 验收：单元测试和 1,000 组交叉验证通过。

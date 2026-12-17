@@ -86,7 +86,7 @@ IK 使用自适应阻尼最小二乘：
 
 `g(q) = -Σ_i J_{v,com_i}(q)^T m_i g_world`
 
-结果表示使机械臂在当前位置静止所需的关节力矩。MuJoCo 零速度时的 `-qfrc_bias` 作为独立参照。
+结果表示使机械臂在当前位置静止所需的关节力矩。MuJoCo 零速度时的 `qfrc_bias` 作为独立参照；在 MuJoCo 中施加 `qfrc_applied = qfrc_bias` 可以静止保持。
 
 ### 阻抗控制
 

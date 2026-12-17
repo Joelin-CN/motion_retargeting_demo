@@ -118,6 +118,7 @@ def test_loads_minimal_robot_from_dict_and_normalizes_quaternion():
     assert_allclose(arm.torque_limits, [10.0])
     assert_allclose(arm.home, [0.0])
     assert arm.tracking_goal_q is None
+    assert arm.end_effector_name == "tcp"
     assert_allclose(arm.joints[0].origin.translation, [0.0, 0.0, 0.5])
     assert_allclose(arm.joints[0].origin.rotation, np.eye(3), atol=1e-15)
     assert_allclose(arm.joints[0].axis, [0.0, 0.0, 1.0])
@@ -133,6 +134,15 @@ def test_tracking_goal_is_optional_and_validated_when_present():
 
     assert_allclose(arm.tracking_goal_q, [0.25])
     assert arm.tracking_goal_q.flags.writeable is False
+
+
+def test_end_effector_name_is_preserved():
+    data = minimal_data()
+    data["end_effector"]["name"] = "tool_frame"
+
+    arm = SerialArm.from_dict(data)
+
+    assert arm.end_effector_name == "tool_frame"
 
 
 def test_public_arrays_are_read_only():
