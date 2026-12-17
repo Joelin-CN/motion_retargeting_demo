@@ -1,5 +1,11 @@
 """Kinematics and control for serial arms."""
 
+from .control import (
+    CartesianImpedanceController,
+    CartesianReference,
+    ControlResult,
+    ImpedanceConfig,
+)
 from .dynamics import gravity_compensation
 from .ik import IKResult, solve_ik
 from .kinematics import (
@@ -41,6 +47,10 @@ __all__ = [
     "SerialArm",
     "SingularityReport",
     "CartesianTrajectory",
+    "CartesianImpedanceController",
+    "CartesianReference",
+    "ControlResult",
+    "ImpedanceConfig",
     "JointTrajectory",
     "euler_to_rotmat",
     "fk",

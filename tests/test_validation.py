@@ -22,6 +22,10 @@ from armcontrol.validation import (
     IK_TARGET_MARGIN_FRACTION,
     IK_TARGET_SEED,
     IK_TARGET_SIGMA_MIN,
+    TRACKING_DURATION,
+    TRACKING_DT,
+    TRACKING_RMSE_TOLERANCE,
+    TRACKING_SAMPLES,
     JACOBIAN_SAMPLE_COUNT,
     JACOBIAN_SAMPLE_SEED,
     JACOBIAN_STEP,
@@ -58,6 +62,10 @@ def test_acceptance_constants_match_protocol():
     assert IK_SOLVER_SEED == 3003
     assert IK_SOLVER_RESTARTS == 31
     assert IK_SOLVER_MAX_ITERATIONS == 200
+    assert TRACKING_DURATION == 2.0
+    assert TRACKING_DT == 0.001
+    assert TRACKING_SAMPLES == 2_001
+    assert TRACKING_RMSE_TOLERANCE == 5e-3
 
 
 def test_sample_configurations_is_deterministic_and_respects_limits():

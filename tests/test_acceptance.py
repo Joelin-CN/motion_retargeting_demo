@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from armcontrol.control import load_impedance_configs
 from armcontrol.model import SerialArm
 from armcontrol.validation import (
     FK_POSITION_TOLERANCE,
@@ -20,10 +21,14 @@ from armcontrol.validation import (
     JACOBIAN_SAMPLE_SEED,
     JACOBIAN_STEP,
     JACOBIAN_TOLERANCE,
+    TRACKING_DURATION,
+    TRACKING_RMSE_TOLERANCE,
+    TRACKING_SAMPLES,
     compare_fk_to_mujoco,
     compare_gravity_to_mujoco,
     compare_jacobian_to_finite_difference,
     benchmark_ik,
+    simulate_tracking,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,3 +86,17 @@ def test_gravity_acceptance_against_mujoco(name):
 
     assert result.samples == GRAVITY_SAMPLE_COUNT
     assert result.max_absolute_error < GRAVITY_TORQUE_TOLERANCE
+
+
+@pytest.mark.acceptance
+@pytest.mark.parametrize("name", ["arm6", "arm7"])
+def test_tracking_acceptance_in_mujoco(name):
+    arm = load_arm(name)
+    config = load_impedance_configs(
+        ROOT / "configs" / "control" / "impedance.json"
+    )[name]
+
+    result = simulate_tracking(arm, config, duration=TRACKING_DURATION)
+
+    assert result.samples == TRACKING_SAMPLES
+    assert result.rmse_position < TRACKING_RMSE_TOLERANCE

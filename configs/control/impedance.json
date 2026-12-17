@@ -1,0 +1,18 @@
+{
+  "arm6": {
+    "translational_stiffness": [1500.0, 1500.0, 1500.0],
+    "translational_damping": [80.0, 80.0, 80.0],
+    "rotational_stiffness": [80.0, 80.0, 80.0],
+    "rotational_damping": [5.0, 5.0, 5.0],
+    "nullspace_stiffness": 0.0,
+    "nullspace_damping": 0.0
+  },
+  "arm7": {
+    "translational_stiffness": [1500.0, 1500.0, 1500.0],
+    "translational_damping": [80.0, 80.0, 80.0],
+    "rotational_stiffness": [80.0, 80.0, 80.0],
+    "rotational_damping": [5.0, 5.0, 5.0],
+    "nullspace_stiffness": 0.5,
+    "nullspace_damping": 0.1
+  }
+}

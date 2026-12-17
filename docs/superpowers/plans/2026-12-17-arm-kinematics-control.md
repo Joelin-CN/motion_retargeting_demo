@@ -64,7 +64,7 @@
   - 提交信息：`feat: add gravity compensation`。
   - 验收：单元测试和 1,000 组交叉验证通过。
 
-- [ ] **阶段 8：阻抗控制与闭环仿真**
+- [x] **阶段 8：阻抗控制与闭环仿真**
   - 新增 `src/armcontrol/control.py`、`configs/control/impedance.json` 和仿真测试。
   - 控制器组合重力补偿、平移/旋转阻抗、7 轴零空间和力矩饱和诊断。
   - 每个模型跟踪 2 s 直线参考，控制/仿真周期 1 ms，位置 RMSE < 5 mm。
