@@ -22,6 +22,13 @@ from .math3d import (
     so3_log,
 )
 from .model import JointSpec, LinkSpec, SerialArm
+from .trajectories import (
+    CartesianTrajectory,
+    JointTrajectory,
+    plan_cartesian_arc,
+    plan_cartesian_line,
+    plan_joint_trajectory,
+)
 
 __version__ = "0.1.0"
 
@@ -32,10 +39,15 @@ __all__ = [
     "LinkSpec",
     "SerialArm",
     "SingularityReport",
+    "CartesianTrajectory",
+    "JointTrajectory",
     "euler_to_rotmat",
     "fk",
     "fk_all",
     "geometric_jacobian",
+    "plan_cartesian_arc",
+    "plan_cartesian_line",
+    "plan_joint_trajectory",
     "quat_multiply",
     "quat_normalize",
     "quat_slerp",

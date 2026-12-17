@@ -51,7 +51,7 @@
   - 提交信息：`feat: add numerical IK with singularity handling`。
   - 验收：成功率 > 95%；不可达与奇异场景行为正确。
 
-- [ ] **阶段 6：轨迹规划**
+- [x] **阶段 6：轨迹规划**
   - 新增 `src/armcontrol/trajectories.py` 和测试。
   - 关节空间三次、五次、minimum jerk；笛卡尔直线与圆弧；位置/弧参数时间律；姿态 SLERP；解析速度和角速度。
   - 提交信息：`feat: add joint and Cartesian trajectory planners`。
